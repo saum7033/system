@@ -69,30 +69,80 @@ export default function EntryPage() {
   }, []);
 
   // ================= MANUAL ADD =================
-  const addManual1 = () => {
-    setT1(prev => [{ id: Date.now(), ...form1 }, ...prev]);
-    toast.success('Row added to Table 1');
+  const addManual1 = async () => {
+    try {
+      const saved = await orderItemsApi.createOne(form1);
+      setT1(prev => [saved, ...prev]);
+      setForm1({
+        dealerCode: '',
+        dealer: '',
+        division: '',
+        orderNumber: '',
+        orderDate: '',
+        partNo: '',
+        partDesc: '',
+        qtyRequested: '',
+        value: ''
+      });
+      toast.success('Row added to Table 1');
+    } catch (e) {
+      toast.error(e.message || 'Failed to save');
+    }
   };
 
-  const addManual2 = () => {
-    setT2(prev => [{ id: Date.now(), ...form2 }, ...prev]);
-    toast.success('Row added to Table 2');
+  const addManual2 = async () => {
+    try {
+      const saved = await orderSummariesApi.createOne(form2);
+      setT2(prev => [saved, ...prev]);
+      setForm2({
+        orderNumber: '',
+        orderValue: '',
+        gstin: '',
+        channelType: '',
+        priorityColour: '',
+        billToAccount: '',
+        status: '',
+        division: '',
+        organization: ''
+      });
+      toast.success('Row added to Table 2');
+    } catch (e) {
+      toast.error(e.message || 'Failed to save');
+    }
   };
 
   // ================= EDIT =================
-  const update = (setter) => (id, key, value) => {
+  const update = (setter, api) => async (id, key, value) => {
     setter(prev =>
       prev.map((r, index) =>
         (r.id ?? index) === id ? { ...r, [key]: value } : r
       )
     );
+    try {
+      const row = setter === setT1 ? t1.find(r => (r.id ?? t1.indexOf(r)) === id) : t2.find(r => (r.id ?? t2.indexOf(r)) === id);
+      if (row && row.id) {
+        await api.update(row.id, row);
+        toast.success('Updated successfully');
+      }
+    } catch (e) {
+      toast.error(e.message || 'Failed to update');
+    }
   };
 
   // ================= DELETE =================
-  const deleteRow = (setter) => (id) => {
-    setter(prev =>
-      prev.filter((r, index) => (r.id ?? index) !== id)
-    );
+  const deleteRow = (setter, api) => async (id) => {
+    try {
+      const row = setter === setT1 ? t1.find(r => (r.id ?? t1.indexOf(r)) === id) : t2.find(r => (r.id ?? t2.indexOf(r)) === id);
+      if (row && row.id) {
+        await api.deleteOne(row.id);
+      }
+      setter(prev =>
+        prev.filter((r, index) => (r.id ?? index) !== id)
+      );
+      toast.success('Deleted successfully');
+    } catch (e) {
+      toast.error(e.message || 'Failed to delete');
+    }
   };
 
   // ================= EXCEL UPLOAD =================
@@ -101,6 +151,7 @@ export default function EntryPage() {
       const res = await orderItemsApi.preview(file);
       const data = res?.data ?? res ?? [];
       setT1([...data].reverse());
+      toast.success(`Previewed ${data.length} rows - Click "Save All" to persist`);
     } catch (e) {
       toast.error(e.message);
     }
@@ -111,8 +162,30 @@ export default function EntryPage() {
       const res = await orderSummariesApi.preview(file);
       const data = res?.data ?? res ?? [];
       setT2([...data].reverse());
+      toast.success(`Previewed ${data.length} rows - Click "Save All" to persist`);
     } catch (e) {
       toast.error(e.message);
+    }
+  };
+
+  // ================= BULK SAVE =================
+  const saveAll1 = async () => {
+    try {
+      const saved = await orderItemsApi.bulkSave(t1);
+      setT1(saved);
+      toast.success(`Saved ${saved.length} records to database`);
+    } catch (e) {
+      toast.error(e.message || 'Failed to save');
+    }
+  };
+
+  const saveAll2 = async () => {
+    try {
+      const saved = await orderSummariesApi.bulkSave(t2);
+      setT2(saved);
+      toast.success(`Saved ${saved.length} records to database`);
+    } catch (e) {
+      toast.error(e.message || 'Failed to save');
     }
   };
 
@@ -131,46 +204,117 @@ export default function EntryPage() {
       {activeTab === 'table1' && (
         <SectionCard title="TABLE 1 - ORDER ITEMS" count={t1.length}>
 
-          <h4>Manual Entry</h4>
+          <h4 style={{ color: '#6ee7b7', fontSize: 13, fontWeight: 700, marginBottom: 12 }}>Manual Entry</h4>
 
           <div style={grid}>
-            <input placeholder="Dealer Code *"
-              onChange={e => setForm1({ ...form1, dealerCode: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Dealer Code *</label>
+              <input
+                placeholder="DL001"
+                value={form1.dealerCode}
+                onChange={e => setForm1({ ...form1, dealerCode: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Dealer Name"
-              onChange={e => setForm1({ ...form1, dealer: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Dealer Name</label>
+              <input
+                placeholder="ABC Electronics"
+                value={form1.dealer}
+                onChange={e => setForm1({ ...form1, dealer: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Division"
-              onChange={e => setForm1({ ...form1, division: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Division</label>
+              <input
+                placeholder="North"
+                value={form1.division}
+                onChange={e => setForm1({ ...form1, division: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Order Number *"
-              onChange={e => setForm1({ ...form1, orderNumber: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Order Number *</label>
+              <input
+                placeholder="ORD-2024-001"
+                value={form1.orderNumber}
+                onChange={e => setForm1({ ...form1, orderNumber: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Order Date"
-              onChange={e => setForm1({ ...form1, orderDate: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Order Date</label>
+              <input
+                type="date"
+                value={form1.orderDate}
+                onChange={e => setForm1({ ...form1, orderDate: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Part No *"
-              onChange={e => setForm1({ ...form1, partNo: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Part No *</label>
+              <input
+                placeholder="PART-001"
+                value={form1.partNo}
+                onChange={e => setForm1({ ...form1, partNo: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Description"
-              onChange={e => setForm1({ ...form1, partDesc: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Description</label>
+              <input
+                placeholder="Part description"
+                value={form1.partDesc}
+                onChange={e => setForm1({ ...form1, partDesc: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Quantity"
-              onChange={e => setForm1({ ...form1, qtyRequested: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Quantity</label>
+              <input
+                type="number"
+                placeholder="50"
+                value={form1.qtyRequested}
+                onChange={e => setForm1({ ...form1, qtyRequested: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Value (₹)"
-              onChange={e => setForm1({ ...form1, value: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Value (₹)</label>
+              <input
+                type="number"
+                placeholder="15000"
+                value={form1.value}
+                onChange={e => setForm1({ ...form1, value: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
           </div>
 
           <button onClick={addManual1} style={btn}>+ Add Row</button>
 
           <FileUploadZone label="Excel Upload" onFile={upload1} />
 
+          {t1.length > 0 && (
+            <button onClick={saveAll1} style={{ ...btn, background: '#3b82f6' }}>
+              💾 Save All to Database ({t1.length} rows)
+            </button>
+          )}
+
           <DataTable
             rows={t1}
             cols={TABLE1_COLS}
-            onCellEdit={update(setT1)}
-            onDelete={deleteRow(setT1)}
+            onCellEdit={update(setT1, orderItemsApi)}
+            onDelete={deleteRow(setT1, orderItemsApi)}
           />
         </SectionCard>
       )}
@@ -178,46 +322,126 @@ export default function EntryPage() {
       {activeTab === 'table2' && (
         <SectionCard title="TABLE 2 - SUMMARY" count={t2.length}>
 
-          <h4>Manual Entry</h4>
+          <h4 style={{ color: '#6ee7b7', fontSize: 13, fontWeight: 700, marginBottom: 12 }}>Manual Entry</h4>
 
           <div style={grid}>
-            <input placeholder="Order Number *"
-              onChange={e => setForm2({ ...form2, orderNumber: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Order Number *</label>
+              <input
+                placeholder="ORD-2024-001"
+                value={form2.orderNumber}
+                onChange={e => setForm2({ ...form2, orderNumber: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Order Value"
-              onChange={e => setForm2({ ...form2, orderValue: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Order Value</label>
+              <input
+                type="number"
+                placeholder="15000"
+                value={form2.orderValue}
+                onChange={e => setForm2({ ...form2, orderValue: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="GSTIN"
-              onChange={e => setForm2({ ...form2, gstin: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>GSTIN</label>
+              <input
+                placeholder="29ABCDE1234F1Z5"
+                value={form2.gstin}
+                onChange={e => setForm2({ ...form2, gstin: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Channel Type"
-              onChange={e => setForm2({ ...form2, channelType: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Channel Type</label>
+              <input
+                placeholder="Direct"
+                value={form2.channelType}
+                onChange={e => setForm2({ ...form2, channelType: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Priority Colour"
-              onChange={e => setForm2({ ...form2, priorityColour: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Priority Colour</label>
+              <select
+                value={form2.priorityColour}
+                onChange={e => setForm2({ ...form2, priorityColour: e.target.value })}
+                style={inputStyle}
+              >
+                <option value="">Select...</option>
+                <option value="Red">Red</option>
+                <option value="Green">Green</option>
+                <option value="Yellow">Yellow</option>
+                <option value="Black">Black</option>
+              </select>
+            </div>
 
-            <input placeholder="Status"
-              onChange={e => setForm2({ ...form2, status: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Status</label>
+              <select
+                value={form2.status}
+                onChange={e => setForm2({ ...form2, status: e.target.value })}
+                style={inputStyle}
+              >
+                <option value="">Select...</option>
+                <option value="Pending">Pending</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
 
-            <input placeholder="Division"
-              onChange={e => setForm2({ ...form2, division: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Division</label>
+              <input
+                placeholder="North"
+                value={form2.division}
+                onChange={e => setForm2({ ...form2, division: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input type="datetime-local"
-              onChange={e => setForm2({ ...form2, orderDate: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Order Date</label>
+              <input
+                type="date"
+                value={form2.orderDate}
+                onChange={e => setForm2({ ...form2, orderDate: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
 
-            <input placeholder="Transporter"
-              onChange={e => setForm2({ ...form2, transporterName: e.target.value })} />
+            <div style={inputGroup}>
+              <label style={label}>Transporter</label>
+              <input
+                placeholder="Fast Logistics"
+                value={form2.transporterName}
+                onChange={e => setForm2({ ...form2, transporterName: e.target.value })}
+                style={inputStyle}
+              />
+            </div>
           </div>
 
           <button onClick={addManual2} style={btn}>+ Add Row</button>
 
           <FileUploadZone label="Excel Upload" onFile={upload2} />
 
+          {t2.length > 0 && (
+            <button onClick={saveAll2} style={{ ...btn, background: '#3b82f6' }}>
+              💾 Save All to Database ({t2.length} rows)
+            </button>
+          )}
+
           <DataTable
             rows={t2}
             cols={TABLE2_COLS}
-            onCellEdit={update(setT2)}
-            onDelete={deleteRow(setT2)}
+            onCellEdit={update(setT2, orderSummariesApi)}
+            onDelete={deleteRow(setT2, orderSummariesApi)}
           />
         </SectionCard>
       )}
@@ -226,7 +450,7 @@ export default function EntryPage() {
   );
 }
 
-// styles unchanged
+// styles
 const tab = (active) => ({
   padding: '8px 14px',
   borderRadius: 6,
@@ -240,16 +464,45 @@ const tab = (active) => ({
 const grid = {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, 1fr)',
-  gap: 8,
-  marginBottom: 10
+  gap: 12,
+  marginBottom: 16
+};
+
+const inputGroup = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4
+};
+
+const label = {
+  fontSize: 10,
+  fontWeight: 700,
+  letterSpacing: 1,
+  color: '#6ee7b7',
+  textTransform: 'uppercase'
+};
+
+const inputStyle = {
+  padding: '8px 12px',
+  background: 'rgba(13, 31, 24, 0.6)',
+  border: '1px solid #1e3a2a',
+  borderRadius: 6,
+  color: '#d1fae5',
+  fontSize: 12,
+  fontFamily: "'DM Mono', monospace",
+  outline: 'none',
+  transition: 'border-color 0.2s'
 };
 
 const btn = {
   margin: '10px 0',
-  padding: '8px 12px',
+  padding: '10px 16px',
   background: '#22c55e',
   border: 'none',
   borderRadius: 6,
   fontWeight: 700,
-  cursor: 'pointer'
+  cursor: 'pointer',
+  fontSize: 12,
+  letterSpacing: 1,
+  transition: 'transform 0.1s'
 };

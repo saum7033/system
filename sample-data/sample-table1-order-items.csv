@@ -1,0 +1,6 @@
+dealer code,dealer,division,partner type,order date,order number,order type,order sub-type,order status,distributor name,distributor code,part no,part desc,qty requested,value,requested qty value,received qty value,received qty,pending qty,pending days,status
+DL001,ABC Electronics Ltd,North,Distributor,2024-01-15,ORD-2024-001,Standard,Regular,Pending,Tech Distributors Inc,DIST001,PART-001,Power Supply Unit 24V,50,15000,15000,0,0,50,5,Pending
+DL002,XYZ Components,South,Dealer,2024-01-16,ORD-2024-002,Express,Urgent,Shipped,Global Parts Co,DIST002,PART-002,Circuit Board Assembly,100,45000,45000,45000,100,0,0,Shipped
+DL003,Tech Solutions Inc,East,Distributor,2024-01-17,ORD-2024-003,Standard,Regular,Pending,Tech Distributors Inc,DIST001,PART-003,LED Display Module,25,12500,12500,0,0,25,3,Pending
+DL001,ABC Electronics Ltd,North,Distributor,2024-01-18,ORD-2024-004,Standard,Regular,Delivered,Tech Distributors Inc,DIST001,PART-004,Battery Pack 12V,200,40000,40000,40000,200,0,0,Delivered
+DL004,Prime Hardware,West,Dealer,2024-01-19,ORD-2024-005,Express,Priority,Pending,Global Parts Co,DIST002,PART-005,Sensor Module Type A,75,30000,30000,0,0,75,2,Pending

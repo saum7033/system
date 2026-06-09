@@ -33,6 +33,7 @@ export const orderItemsApi = {
 
 export const orderSummariesApi = {
   getAll:    ()        => api.get('/order-summaries').then(r => r.data.data || []),
+  createOne: (dto)     => api.post('/order-summaries', dto).then(r => r.data.data),
   update:    (id, dto) => api.put(`/order-summaries/${id}`, dto).then(r => r.data.data),
   deleteOne: (id)      => api.delete(`/order-summaries/${id}`).then(r => r.data),
   deleteAll: ()        => api.delete('/order-summaries').then(r => r.data),

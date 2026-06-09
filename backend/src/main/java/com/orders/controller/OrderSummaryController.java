@@ -32,6 +32,14 @@ public class OrderSummaryController {
         return ResponseEntity.ok(ApiResponse.ok("Fetched", service.getByOrderNumber(orderNumber)));
     }
 
+    @PostMapping
+    public ResponseEntity<ApiResponse<OrderSummaryDTO>> create(@RequestBody OrderSummaryDTO dto) {
+        if (dto.getOrderNumber() == null || dto.getOrderNumber().isBlank()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Order Number is required"));
+        }
+        return ResponseEntity.ok(ApiResponse.ok("Saved successfully", service.saveOne(dto)));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<OrderSummaryDTO>> update(
             @PathVariable Long id, @RequestBody OrderSummaryDTO dto) {

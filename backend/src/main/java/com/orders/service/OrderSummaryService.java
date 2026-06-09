@@ -27,6 +27,11 @@ public class OrderSummaryService {
     }
 
     @Transactional
+    public OrderSummaryDTO saveOne(OrderSummaryDTO dto) {
+        return toDTO(repo.save(toEntity(dto)));
+    }
+
+    @Transactional
     public List<OrderSummaryDTO> saveAll(List<OrderSummaryDTO> dtos) {
         List<OrderSummary> entities = dtos.stream().map(this::toEntity).collect(Collectors.toList());
         return repo.saveAll(entities).stream().map(this::toDTO).collect(Collectors.toList());
